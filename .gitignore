@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+# Nur die Verzeichnisse im Wurzelverzeichnis: Sicherungen und geholte
+# Rohdaten. Ohne den Schraegstrich davor traf die Regel auch tests/daten,
+# und die Pruefdaten der Tests lagen unbemerkt ausserhalb des Repos - ein
+# frischer Klon konnte die Tests nicht ausfuehren.
+/abzug/
+/daten/

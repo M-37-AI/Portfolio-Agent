@@ -1,0 +1,551 @@
+/* Portfolio Agent 2.0 – Hülle und Komponenten (Sarge UI, D-Rams 23.11.2026).
+   Alle Werte kommen aus tokens.css. Die Charts bringen ihren Stil selbst mit (J-Timmer, static/charts/*.js).
+   Aufbau: 1. Grundlagen · 2. Hülle (Leiste, Kopfleiste, Seitenkopf) · 3. Abschnitte, Karten, Kennzahlen
+   4. Bedienung · 5. Tabellen · 6. Bausteine der Bereiche (vom Skript erzeugt) · 7. Zustände · 8. Diskret, Video, Responsiv */
+
+/* ===================== 1. Grundlagen ===================== */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-padding-top: calc(var(--kopf-h) + var(--a-4)); }
+body { margin: 0; min-height: 100vh; color: var(--ton-1); font: 400 var(--t-ui)/var(--zeile) var(--schrift);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  background: radial-gradient(1000px 420px at 60% -12%, var(--glow), transparent 70%), var(--flaeche); background-attachment: fixed; }
+b, strong { font-weight: 600; }
+a { color: var(--akzent); text-underline-offset: 3px; }
+code { font: 500 var(--t-klein)/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--glas); border: 1px solid var(--glas-rand); padding: 1px 6px; border-radius: 6px; color: var(--ton-1); }
+.zahl { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: none; box-shadow: var(--fokus); border-radius: var(--radius-s); }
+.einheit { color: var(--ton-3); font-weight: 400; font-size: .82em; margin-left: .35em; }
+.etikett, .beschriftung { font-size: var(--t-mikro); letter-spacing: var(--sperr-etikett); text-transform: uppercase; color: var(--ton-3); font-weight: 500; }
+.stand, .unter, .ruhig, .leise { color: var(--ton-3); }
+.unter { display: block; font-size: var(--t-klein); margin-top: 1px; }
+.gewinn, .besser { color: var(--gut-text); }
+.verlust, .schlechter { color: var(--kritisch-text); }
+.gleich, .blass { color: var(--ton-3); }
+.nur-leser { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ===================== 2. Hülle ===================== */
+/* Seitenleiste: 240 px fest, unter 1280 px nur Symbole */
+.seitenleiste { position: fixed; inset: 0 auto 0 0; width: var(--leiste-offen); z-index: 40; display: flex; flex-direction: column; gap: var(--a-2);
+  padding: var(--a-5) var(--a-3) var(--a-4); background: var(--flaeche); border-right: 1px solid var(--linie); }
+.leistenmarke { display: flex; align-items: center; gap: var(--a-3); padding: 0 0 var(--a-5); white-space: nowrap; }
+.leistenmarke .logo { width: var(--kachel); height: var(--kachel); margin-left: var(--a-1); flex: none; border-radius: var(--radius-s); display: grid; place-items: center;
+  color: var(--auf-akzent); background: var(--haupt-verlauf); box-shadow: var(--schatten-knopf); }
+.leistenmarke .logo svg { width: 20px; height: 20px; }
+.leistenmarke h1 { margin: 0; font-size: var(--t-lese); font-weight: 600; line-height: var(--zeile-eng); }
+.leistenmarke small { display: block; color: var(--ton-3); font-size: var(--t-klein); }
+#reiter { display: flex; flex-direction: column; gap: var(--a-1); }
+/* Einrichtung: eigener Seitenaufruf (/einrichtung), sieht aus wie ein Reiter */
+#reiter a.navlink { display: flex; align-items: center; gap: var(--a-3); height: 44px; border-radius: var(--radius-m); color: var(--ton-2); text-decoration: none; white-space: nowrap; }
+#reiter a.navlink i { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: var(--radius-m); color: var(--ton-3); }
+#reiter a.navlink svg { width: 20px; height: 20px; }
+#reiter a.navlink:hover, #reiter a.navlink:hover i { color: var(--ton-1); }
+#reiter a.navlink:hover i { background: var(--karte-tief); }
+#reiter button { position: relative; display: flex; align-items: center; gap: var(--a-3); width: 100%; height: 44px; padding: 0 var(--a-3) 0 0; border: 0;
+  border-radius: var(--radius-m); background: none; font: inherit; color: var(--ton-2); text-align: left; cursor: pointer; white-space: nowrap; }
+#reiter button i { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: var(--radius-m); color: var(--ton-3);
+  transition: color var(--dauer-kurz), background var(--dauer-kurz); }
+#reiter button svg { width: 20px; height: 20px; }
+#reiter button:hover, #reiter button:hover i { color: var(--ton-1); }
+#reiter button:hover i { background: var(--karte-tief); }
+#reiter button[aria-selected="true"] { color: var(--ton-1); font-weight: 600; }
+#reiter button[aria-selected="true"] i { color: var(--ton-1); background: color-mix(in srgb, var(--akzent) 20%, var(--karte-tief));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--akzent) 30%, transparent); }
+#reiter button[aria-selected="true"]::before { content: ""; position: absolute; left: calc(-1 * var(--a-3)); top: 12px; bottom: 12px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--akzent); }
+.navtrenner { height: 1px; background: var(--linie); margin: var(--a-2) var(--a-1); }
+.leistenfuss { margin-top: auto; padding: 0 var(--a-1); }
+.leistenfuss .etikett { display: block; margin-bottom: var(--a-1); }
+.leistenfuss .umschalter { display: flex; width: 100%; }
+.leistenfuss .umschalter button { flex: 1; }
+
+/* Kopfleiste: Stand links (wenige Felder, feine Trenner), Bedienung rechts */
+.spalte { margin-left: var(--leiste-offen); min-width: 0; }
+.kopfleiste { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--a-5); min-height: var(--kopf-h); padding: var(--a-2) var(--rand-seite);
+  background: var(--kopf-grund); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); border-bottom: 1px solid var(--linie); }
+.statusfelder { display: flex; min-width: 0; overflow: hidden; }
+.statusfeld { display: flex; flex-direction: column; gap: 2px; padding: 0 var(--a-5); border-right: 1px solid var(--linie); white-space: nowrap; }
+.statusfeld:first-child { padding-left: 0; } .statusfeld:last-child { border-right: 0; }
+.statusfeld .etikett { line-height: 1.2; }
+.statusfeld b { font-size: var(--t-lese); font-weight: 600; line-height: var(--zeile-eng); display: flex; align-items: center; gap: var(--a-2); font-variant-numeric: tabular-nums; }
+.punkt { width: 7px; height: 7px; border-radius: 50%; background: var(--akzent); flex: none; }
+.punkt.ok { background: var(--gut); } .punkt.fehler { background: var(--kritisch); } .punkt.laeuft { background: var(--akzent); animation: pulsen 1.4s ease-in-out infinite; }
+@keyframes pulsen { 50% { opacity: .35; } }
+.kopfrechts { margin-left: auto; display: flex; align-items: center; gap: var(--a-4); flex: none; }
+
+/* Schalter (Beträge verbergen) */
+.schalter { position: relative; display: inline-flex; align-items: center; gap: var(--a-2); color: var(--ton-2); font-size: var(--t-text); cursor: pointer; user-select: none; white-space: nowrap; }
+.schalter input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.schalter .gleis { position: relative; width: 32px; height: 18px; flex: none; border-radius: var(--radius-rund); background: var(--glas); border: 1px solid var(--feld-rand); transition: background var(--dauer); }
+.schalter .gleis::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--ton-2); transition: translate var(--dauer) var(--kurve), background var(--dauer); }
+.schalter input:checked + .gleis { background: var(--akzent); border-color: transparent; }
+.schalter input:checked + .gleis::after { translate: 14px 0; background: #fff; }
+.schalter input:focus-visible + .gleis { box-shadow: var(--fokus); }
+.schalter:hover { color: var(--ton-1); }
+
+main { max-width: calc(var(--inhalt-max) + 2 * var(--rand-seite)); margin: 0 auto; padding: 0 var(--rand-seite) var(--a-9); width: 100%; min-width: 0; }
+
+/* Seitenkopf: eine Aussage aus den Daten, rechts eine Hauptzahl */
+.seitenkopf { display: flex; align-items: flex-end; gap: var(--a-6); margin: var(--a-7) 0 var(--a-6); flex-wrap: wrap; min-height: 76px; }
+.seitenkopf .aussage { flex: 1 1 520px; min-width: 0; }
+.seitenkopf h2 { margin: 0; font-size: var(--t-gross); font-weight: 600; line-height: var(--zeile-eng); letter-spacing: -.02em; max-width: 38ch; text-wrap: balance; }
+.seitenkopf p { margin: var(--a-2) 0 0; color: var(--ton-3); font-size: var(--t-ui); }
+.hauptzahl { flex: none; text-align: right; min-width: 160px; }
+.hauptzahl .etikett { display: block; }
+.hauptzahl b { display: block; margin-top: var(--a-1); font-size: calc(var(--t-gross) * 1.25); font-weight: 600; letter-spacing: -.025em; line-height: 1; font-variant-numeric: tabular-nums; }
+.hauptzahl em { display: block; margin-top: var(--a-2); font-style: normal; color: var(--ton-3); font-size: var(--t-klein); }
+
+/* ===================== 3. Abschnitte, Karten, Kennzahlen ===================== */
+.abschnitt { margin-top: var(--a-8); }
+.seitenkopf + .abschnitt, .seitenkopf + .kennzahlen + .abschnitt { margin-top: var(--a-7); }
+.rubrik { display: flex; align-items: flex-end; gap: var(--a-2) var(--a-4); flex-wrap: wrap; margin-bottom: var(--a-3); }
+.rubrik > .kopftext { min-width: 0; flex: 1 1 420px; }
+.rubrik h2 { margin: 0; font-size: var(--t-titel); font-weight: 600; letter-spacing: -.01em; line-height: var(--zeile-eng); }
+.rubrik h2 .marke { margin-left: var(--a-2); vertical-align: .12em; }
+.rubrik .erklaerung, .erklaerung { margin: var(--a-1) 0 0; color: var(--ton-3); font-size: var(--t-text); max-width: 92ch; }
+.erklaerung em { font-style: normal; color: var(--ton-2); }
+.rubrik .rechts { margin-left: auto; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: var(--a-2) var(--a-3); color: var(--ton-3); font-size: var(--t-klein); }
+.rubrik .rechts > .stand { max-width: 60ch; text-align: right; }
+.fussnote { color: var(--ton-3); font-size: var(--t-klein); margin: var(--a-3) 0 0; max-width: 120ch; line-height: 1.5; }
+.fussnote:empty { display: none; }
+.seitenfuss { max-width: none; margin-top: var(--a-8); padding-top: var(--a-4); border-top: 1px solid var(--linie); }
+
+.karte { background: var(--karten-grund); border: var(--rand); border-radius: var(--radius); padding: var(--a-4) var(--a-5); box-shadow: var(--schatten); min-width: 0; }
+.karte.tabelle, .rahmen { padding: 0; overflow: hidden; }
+.rahmen { background: var(--karten-grund); border: var(--rand); border-radius: var(--radius); box-shadow: var(--schatten); min-width: 0; }
+.rollbar { overflow-x: auto; }
+.hinweiskarte { border-left: 3px solid var(--akzent); }
+.hinweiskarte p { margin: var(--a-1) 0 0; color: var(--ton-2); font-size: var(--t-text); max-width: 100ch; }
+
+/* Kennzahlleiste: eine Karte, senkrechte Trenner. Nimmt neue .kz und die .karte-Felder, die das Skript schreibt. */
+.kennzahlen, .karten { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); background: var(--karten-grund); border: var(--rand);
+  border-radius: var(--radius); box-shadow: var(--schatten); overflow: hidden; margin: 0; }
+.kennzahlen:empty, .karten:empty { display: none; }
+.kennzahlen > .teil { display: contents; }
+.kennzahlen > *:not(.teil), .kennzahlen > .teil > *, .karten > * { min-width: 0; padding: var(--a-4) var(--a-5); box-shadow: -1px 0 0 var(--linie), 0 -1px 0 var(--linie);
+  background: none; border: 0; border-radius: 0; }
+.kennzahlen .beschriftung, .karten .beschriftung, .kz small { display: block; color: var(--ton-3); font-size: var(--t-mikro); letter-spacing: var(--sperr-etikett);
+  text-transform: uppercase; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.kennzahlen .wert, .karten .wert, .karten .anzahl, .kz b { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--a-1) var(--a-2); font-size: var(--t-zahl); font-weight: 600;
+  letter-spacing: -.015em; line-height: var(--zeile-eng); margin-top: var(--a-2); font-variant-numeric: tabular-nums; }
+.kennzahlen .neben, .karten .neben, .karten .unter, .kz em { display: block; font-style: normal; color: var(--ton-3); font-size: var(--t-klein); margin-top: var(--a-1); line-height: 1.4; }
+.kennzahlen .marke, .karten .marke { font-size: var(--t-klein); letter-spacing: 0; align-self: center; }
+.karten.eng .wert, .karten .karte.klein .wert { font-size: var(--t-lese); }
+.kennzahlen .balken, .karten .balken { margin-top: var(--a-2); }
+.kennzahlen + .karte, .kennzahlen + .kennzahlen, .karten + .karten { margin-top: var(--a-4); }
+
+/* Kennzahl kompakt: im Kopf einer Chartkarte */
+.chartkopf { display: flex; align-items: center; justify-content: space-between; gap: var(--a-3); min-height: 44px; margin: 0 0 var(--a-3); flex-wrap: wrap; }
+.kz-reihe { display: flex; flex-wrap: wrap; gap: var(--a-2); }
+.kz.kompakt { display: inline-flex; flex-direction: column; gap: 1px; padding: var(--a-1) var(--a-3); background: var(--glas); border: 1px solid var(--glas-rand);
+  border-radius: var(--radius-m); box-shadow: none; }
+.kz.kompakt b { order: 1; margin: 0; font-size: var(--t-text); letter-spacing: 0; }
+.kz.kompakt small { order: 2; }
+.kz.kompakt.unsicher { border-style: dashed; }
+.kz.kompakt.unsicher b { color: var(--ton-2); }
+.datenfehler-hinweis { color: var(--warn); }
+
+/* ===================== 4. Bedienung ===================== */
+input, select, textarea { font: inherit; font-size: var(--t-ui); color: var(--ton-1); background: var(--feld); border: 1px solid var(--feld-rand); border-radius: var(--radius-s); }
+input:not([type=checkbox]):not([type=radio]), select { min-height: var(--feld-h); padding: var(--a-1) var(--a-3); }
+input::placeholder { color: var(--ton-3); }
+input:hover, select:hover { border-color: var(--linie-stark); }
+input:focus, select:focus { outline: none; border-color: var(--akzent); box-shadow: 0 0 0 3px var(--akzent-weich); }
+input[type=number], .zahlfeld { font-variant-numeric: tabular-nums; text-align: right; }
+select:disabled, input:disabled { opacity: .5; }
+
+.umschalter, .achsen { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-m); background: var(--glas); border: 1px solid var(--glas-rand); flex: none; }
+.umschalter button, .achsen button { font: 500 var(--t-klein)/1.3 var(--schrift); color: var(--ton-2); padding: 5px var(--a-3); border: 0; border-radius: 9px; background: none;
+  cursor: pointer; white-space: nowrap; transition: color var(--dauer-kurz), background var(--dauer-kurz); }
+.umschalter button:hover, .achsen button:hover { color: var(--ton-1); }
+.umschalter button[aria-pressed="true"], .achsen button[aria-pressed="true"] { color: var(--ton-1); font-weight: 600;
+  background: color-mix(in srgb, var(--akzent) 18%, var(--karte-tief)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--akzent) 30%, transparent); }
+
+.knopf { display: inline-flex; align-items: center; justify-content: center; gap: var(--a-2); min-height: var(--knopf-h-leise); padding: 0 var(--a-3);
+  font: 500 var(--t-text)/1 var(--schrift); color: var(--ton-2); background: var(--glas); border: 1px solid var(--glas-rand); border-radius: var(--radius-s);
+  cursor: pointer; white-space: nowrap; transition: color var(--dauer-kurz), border-color var(--dauer-kurz), background var(--dauer-kurz); }
+.knopf:hover { color: var(--ton-1); border-color: var(--linie-stark); }
+.knopf:disabled { opacity: .5; cursor: default; }
+.knopf.haupt { min-height: var(--knopf-h); padding: 0 var(--a-4); font: 600 var(--t-ui)/1 var(--schrift); color: var(--auf-akzent); border: 0; border-radius: var(--radius-m);
+  background: var(--haupt-verlauf); box-shadow: var(--schatten-knopf); }
+.knopf.haupt:hover { filter: brightness(1.08); }
+.knopf.klein { min-height: var(--knopf-h-klein); font-size: var(--t-klein); }
+.knopf svg { width: 14px; height: 14px; flex: none; }
+.knopf.ki svg { color: var(--akzent); }
+/* Läuft: der Knopf bleibt an seinem Platz und zeigt die Uhr */
+.knopf[data-laeuft], .knopf.laeuft { opacity: 1; color: var(--ton-1); border-color: color-mix(in srgb, var(--akzent) 40%, transparent); background: var(--akzent-weich); font-variant-numeric: tabular-nums; }
+.knopf[data-laeuft]::before, .knopf.laeuft::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--akzent); border-right-color: transparent;
+  animation: drehen 1s linear infinite; flex: none; }
+@keyframes drehen { to { rotate: 360deg; } }
+.textknopf { border: 0; background: none; color: var(--akzent); font: inherit; font-size: var(--t-text); padding: var(--a-1) var(--a-2); border-radius: var(--radius-s); cursor: pointer; }
+.textknopf:hover { text-decoration: underline; }
+
+.formzeile, .reihe, .simform { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--a-3); }
+.reihe { align-items: center; }
+.feld, .simfeld { display: flex; flex-direction: column; gap: var(--a-1); }
+.feld > span, .simfeld > label { font-size: var(--t-mikro); letter-spacing: var(--sperr-etikett); text-transform: uppercase; color: var(--ton-3); font-weight: 500; }
+.simfeld.breit, .feld.breit { flex: 1 1 280px; } .simfeld.breit input, .feld.breit input { width: 100%; }
+.simfeld.schmal input, .simfeld.schmal select { width: 150px; }
+#sim-betrag, #tv-stueck { width: 130px; }
+#tv-isin { min-width: 260px; }
+.meldungstext, #sim-meldung, #ziel-summe { color: var(--ton-3); font-size: var(--t-text); align-self: center; }
+.formergebnis:not(:empty) { margin-top: var(--a-5); }
+
+/* ===================== 5. Tabellen ===================== */
+table { width: 100%; border-collapse: collapse; font-size: var(--t-text); }
+th { text-align: left; color: var(--ton-3); font-weight: 500; font-size: var(--t-mikro); letter-spacing: .06em; text-transform: uppercase; padding: var(--a-3) var(--a-4);
+  border-bottom: var(--rand); white-space: nowrap; }
+td { padding: var(--a-2) var(--a-4); height: var(--zeile-h); border-bottom: 1px solid color-mix(in srgb, var(--linie) 70%, transparent); vertical-align: middle; font-variant-numeric: tabular-nums; }
+tbody tr:last-child td { border-bottom: 0; }
+.rahmen.kompakt th { padding-top: var(--a-2); padding-bottom: var(--a-2); }
+.rahmen.kompakt td { height: auto; padding-top: 7px; padding-bottom: 7px; }
+th.r, td.r, th.zahl, td.zahl.r { text-align: right; }
+td.r .zellinhalt { justify-content: flex-end; }
+td.haupt { color: var(--ton-1); font-weight: 500; }
+td.haupt .unter { font-weight: 400; }
+.zweitwert { display: block; color: var(--ton-3); font-size: var(--t-klein); }
+.zellinhalt { display: flex; align-items: center; gap: var(--a-2); min-width: 0; }
+.zellname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dehnbar { width: 1%; }
+tr.waehlbar { cursor: pointer; }
+tr.waehlbar:hover td { background: color-mix(in srgb, var(--akzent) 5%, transparent); }
+tr.gewaehlt td, tr.offen td { background: var(--karte-auf); border-bottom-color: transparent; }
+tr.gewaehlt .zellname, tr.offen .zellname { color: var(--akzent); }
+td .pfeil, td.pfeilzelle { color: var(--ton-3); display: inline-block; transition: rotate var(--dauer) var(--kurve); }
+tr.gewaehlt .pfeil { rotate: 90deg; color: var(--akzent); }
+tr.ausklapp > td, tr.detail > td { height: auto; padding: var(--a-2) var(--a-5) var(--a-5); background: var(--karte-auf); }
+.ausklappinhalt, .detailinhalt { animation: aufklappen var(--dauer) var(--kurve); }
+@keyframes aufklappen { from { opacity: 0; translate: 0 -4px; } }
+.gewichtszelle .zellinhalt { justify-content: flex-end; }
+.gewichtsbalken { display: block; width: 64px; height: 4px; border-radius: 2px; background: var(--linie); overflow: hidden; flex: none; }
+.gewichtsbalken i { display: block; height: 100%; border-radius: 2px; background: var(--akzent); opacity: .75; }
+.balken { height: 4px; border-radius: 2px; background: var(--linie-stark); overflow: hidden; }
+.balken i { display: block; height: 100%; border-radius: 2px; background: var(--akzent); }
+.leer { margin: 0; padding: var(--a-5); color: var(--ton-3); font-size: var(--t-text); }
+.rahmen > .leer { padding: var(--a-5) var(--a-5); }
+.tabellenfuss { display: flex; align-items: center; gap: var(--a-3); padding: var(--a-3) var(--a-5); border-top: var(--rand); color: var(--ton-3); font-size: var(--t-klein); }
+.abgeleitet { font-style: italic; }
+sup.hinweis { color: var(--ton-3); font-size: .75em; margin-left: 1px; }
+.hk { color: var(--farbe, var(--ton-2)); }
+.hk-trenner { color: var(--ton-3); margin: 0 var(--a-1); }
+.herkunftszelle { white-space: nowrap; }
+
+/* Pillen und Marken */
+.pille, .marke { display: inline-flex; align-items: center; gap: var(--a-1); padding: 2px 9px; border-radius: var(--radius-rund); font-weight: 600; font-size: var(--t-klein);
+  white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1.5; color: var(--ton-2); background: var(--glas); letter-spacing: 0; text-transform: none; }
+.pille.plus { color: var(--gut-text); background: var(--gut-weich); } .pille.minus { color: var(--kritisch-text); background: var(--kritisch-weich); }
+.pille.warn, .marke.warn { color: var(--warn); background: var(--warn-weich); }
+.pille.blau, .marke.gut { color: var(--akzent); background: var(--akzent-weich); }
+.marke.frist { color: var(--kritisch-text); background: var(--kritisch-weich); }
+.marke.schlicht { background: none; border: 1px solid var(--glas-rand); color: var(--ton-3); font-weight: 500; }
+
+/* ===================== 6. Bausteine der Bereiche ===================== */
+/* Klappe */
+details.klappe { margin-top: var(--a-3); border: var(--rand); border-radius: var(--radius); background: var(--karten-grund); box-shadow: var(--schatten); }
+details.klappe > summary { list-style: none; cursor: pointer; display: flex; align-items: center; flex-wrap: wrap; gap: var(--a-1) var(--a-3); padding: var(--a-4) var(--a-5); border-radius: var(--radius); }
+details.klappe > summary::-webkit-details-marker { display: none; }
+details.klappe > summary::before { content: ""; width: 7px; height: 7px; flex: none; border: solid var(--ton-3); border-width: 0 1.5px 1.5px 0; rotate: -45deg; transition: rotate var(--dauer) var(--kurve); }
+details.klappe[open] > summary::before { rotate: 45deg; border-color: var(--akzent); }
+.klapptitel { font-weight: 600; font-size: var(--t-lese); }
+.klappneben { color: var(--ton-3); font-size: var(--t-klein); margin-left: auto; }
+details.klappe > summary .stand { font-size: var(--t-klein); }
+.klappinhalt { padding: 0 var(--a-5) var(--a-5); }
+.klappinhalt > .erklaerung:first-child { margin-top: 0; margin-bottom: var(--a-4); }
+.klappinhalt .rahmen, .klappinhalt .kennzahlen, .klappinhalt .karten { box-shadow: none; }
+.ausklapptitel { margin: var(--a-6) 0 var(--a-3); font-size: var(--t-lese); font-weight: 600; }
+.managementraster, .simband, .befundspalten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--a-4); align-items: start; }
+.befundspalten { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+
+/* Durchschau: Größenband/Länderband über der Tabelle */
+#achsenbild:not(:empty) { margin-bottom: var(--a-4); }
+#achsenrest:empty, #herkunft:empty { display: none; }
+.herkunftblock .rahmen { margin-top: var(--a-3); box-shadow: none; }
+
+/* Positionen: Rangbalken links, Tabelle rechts */
+.positionsraster { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--a-4); align-items: start; }
+
+/* Was auffällt: gerissene Regeln als Satz */
+.hinweisliste { display: flex; flex-direction: column; }
+.hinweisblock { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--a-1) var(--a-3); padding: var(--a-4) 0; border-bottom: 1px solid var(--linie); }
+.hinweisblock:first-child { padding-top: 0; } .hinweisblock:last-child { border-bottom: 0; padding-bottom: 0; }
+.hinweiskopf { display: contents; }
+.hrang { width: 26px; height: 26px; border-radius: var(--radius-s); display: grid; place-items: center; font-weight: 600; font-size: var(--t-klein); color: var(--akzent);
+  background: var(--akzent-weich); border: 1px solid color-mix(in srgb, var(--akzent) 25%, transparent); grid-row: span 4; }
+.hinweisblock.scharf .hrang { color: var(--warn); background: var(--warn-weich); border-color: color-mix(in srgb, var(--warn) 30%, transparent); }
+.htitel { font-size: var(--t-lese); font-weight: 600; line-height: 1.4; padding-top: 2px; }
+.hinweiskopf .marke { justify-self: start; grid-column: 2; margin-top: -2px; }
+.hlage, .hbedeutung, .hfrage { grid-column: 2; color: var(--ton-2); font-size: var(--t-text); line-height: 1.55; }
+.hfrage { color: var(--ton-1); }
+.hfrage::before { content: "Frage: "; color: var(--ton-3); }
+/* Regeltabelle und übrige Befunde */
+.regel .statuszelle { width: 1%; white-space: nowrap; }
+i.status { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ton-3); margin-right: var(--a-2); }
+.regel.ok i.status { background: var(--gut); } .regel.gerissen i.status { background: var(--kritisch); }
+.regel.ok .statuszelle { color: var(--gut-text); } .regel.gerissen .statuszelle { color: var(--kritisch-text); } .regel.offen .statuszelle { color: var(--ton-3); }
+.regelname .einheit { display: block; margin: 1px 0 0; font-size: var(--t-klein); }
+.istzelle { min-width: 180px; }
+.istzelle .istwert { display: block; color: var(--ton-1); }
+.istzelle .schwelle { font-size: var(--t-klein); }
+span.pegel { position: relative; display: block; width: 100%; max-width: 160px; height: 4px; border-radius: 2px; background: var(--linie-stark); margin-bottom: var(--a-1); }
+span.pegel i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--akzent); }
+span.pegel.gerissen i { background: var(--kritisch); }
+span.pegel b { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--ton-3); }
+/* Was auffaellt: eine Zeile je Hinweis ueber die ganze Breite (Titel | was folgt | Frage) */
+.auffaellig { padding: var(--a-2) var(--a-5); }
+.hzeile { display: grid; grid-template-columns: 64px minmax(0, 1.05fr) minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--a-4); align-items: start;
+  padding: var(--a-3) 0; border-bottom: 1px solid var(--linie); font-size: var(--t-text); line-height: 1.5; }
+.befundzeilen .hzeile:last-child, .hinweisliste:has(+ .befundzeilen:empty) .hzeile:last-child { border-bottom: 0; }
+.hzeile .hrang { justify-self: start; grid-row: auto; }
+.hzeile.scharf .hrang { color: var(--warn); background: var(--warn-weich); border-color: color-mix(in srgb, var(--warn) 30%, transparent); }
+.hzeile > .marke { justify-self: start; }
+.hkopf b { display: block; font-weight: 600; color: var(--ton-1); font-size: var(--t-ui); line-height: 1.4; }
+.hkopf .hfeld { color: var(--ton-3); font-size: var(--t-klein); }
+.htext { color: var(--ton-2); } .hlage-leise { color: var(--ton-3); }
+.hzeile .hfrage { grid-column: auto; color: var(--ton-1); font-size: var(--t-text); }
+.hschritt { color: var(--ton-2); }
+.schwellzelle { color: var(--ton-3); font-size: var(--t-klein); }
+@media (max-width: 1100px) { .hzeile { grid-template-columns: 48px minmax(0, 1fr); } .hzeile > .htext, .hzeile > .hfrage, .hzeile > .hschritt { grid-column: 2; } }
+.befundraster:not(:empty) { display: grid; gap: var(--a-3); margin-top: var(--a-4); }
+.befund { padding: var(--a-4) var(--a-5); border: var(--rand); border-radius: var(--radius-m); background: var(--karten-grund); }
+.befundkopf { display: flex; align-items: center; gap: var(--a-2); }
+.befundkopf .bereich { color: var(--ton-3); font-size: var(--t-klein); }
+.befund .titel { margin-top: var(--a-2); font-weight: 600; font-size: var(--t-lese); }
+.befund .text { margin-top: var(--a-1); color: var(--ton-2); font-size: var(--t-text); }
+.befund .fuss { display: flex; flex-wrap: wrap; gap: var(--a-1) var(--a-4); margin-top: var(--a-2); color: var(--ton-3); font-size: var(--t-klein); }
+.befund .fuss .schritt { color: var(--ton-2); }
+
+/* Simulation */
+.simkennzeile { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--karten-grund); border: var(--rand); border-radius: var(--radius); overflow: hidden; margin: var(--a-4) 0; }
+.simkennzahl { padding: var(--a-4) var(--a-5); box-shadow: -1px 0 0 var(--linie); }
+.simkennzahl .gross { margin-top: var(--a-2); font-size: var(--t-zahl); font-weight: 600; font-variant-numeric: tabular-nums; }
+.simkennzahl .unterzeile { margin-top: var(--a-1); color: var(--ton-3); font-size: var(--t-klein); line-height: 1.4; }
+.simband { margin-top: var(--a-2); }
+.simband .ausklapptitel { margin-top: var(--a-4); }
+.regelliste { list-style: none; margin: 0; padding: var(--a-3) var(--a-5); }
+.regelzeile { display: flex; gap: var(--a-3); padding: var(--a-2) 0; border-bottom: 1px solid var(--linie); font-size: var(--t-text); }
+.regelzeile:last-child { border-bottom: 0; }
+.regelzeile .zeichen { width: 14px; flex: none; text-align: center; font-weight: 700; color: var(--ton-3); }
+.regelzeile.kippt .zeichen { color: var(--kritisch-text); } .regelzeile.heilt .zeichen { color: var(--gut-text); }
+.nachsatz { color: var(--ton-3); }
+.simtabelle td { height: 40px; }
+.simtabelle td.pfeil { width: 24px; color: var(--ton-3); text-align: center; padding: 0; }
+.simband .rahmen > .fussnote { padding: var(--a-3) var(--a-5); margin: 0; }
+.simgrafik { margin-bottom: var(--a-2); }
+
+/* Kommentar und Briefing: Lesekarte */
+.kommentar { padding: var(--a-5) var(--a-6); }
+.kommentartext { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: var(--a-2) var(--a-7); }
+.kabschnitt h4 { margin: var(--a-4) 0 var(--a-2); font-size: var(--t-mikro); letter-spacing: var(--sperr-etikett); text-transform: uppercase; color: var(--ton-3); font-weight: 500; }
+.kabschnitt:first-child { grid-column: 1 / -1; }
+.kabschnitt:first-child p:first-of-type { font-size: var(--t-titel); line-height: 1.5; color: var(--ton-1); font-weight: 500; max-width: 90ch; }
+.kommentartext p, .kommentartext li { margin: var(--a-2) 0 0; color: var(--ton-2); font-size: var(--t-lese); line-height: 1.65; }
+.kommentartext ul { margin: var(--a-2) 0 0; padding-left: var(--a-5); }
+.kommentartext b { color: var(--ton-1); }
+.kommentartext a { color: var(--ton-1); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--akzent) 55%, transparent); }
+.kommentartext a:hover { text-decoration-color: var(--akzent); }
+#briefing-masse { margin-bottom: var(--a-4); }
+
+/* Nachrichten */
+.chipliste { display: flex; flex-wrap: wrap; gap: var(--a-2); }
+.chipliste .chip { display: inline-flex; align-items: center; gap: var(--a-2); font: 500 var(--t-klein)/1 var(--schrift); color: var(--ton-2); background: var(--glas); border: 1px solid var(--glas-rand);
+  border-radius: var(--radius-rund); padding: 7px var(--a-3); cursor: pointer; }
+.chipliste .chip .zahl { color: var(--ton-3); }
+.chipliste .chip:hover { color: var(--ton-1); border-color: var(--linie-stark); }
+.chipliste .chip[aria-pressed="true"] { color: var(--ton-1); background: color-mix(in srgb, var(--akzent) 18%, var(--karte-tief)); border-color: color-mix(in srgb, var(--akzent) 45%, transparent); }
+.chipliste .chip.still { opacity: .55; }
+.tagkopf { display: flex; align-items: baseline; gap: var(--a-3); margin: var(--a-6) 0 var(--a-2); font-size: var(--t-lese); font-weight: 600; }
+.meldungen { padding: var(--a-1) var(--a-5); }
+.meldungen .meldung { padding: var(--a-3) 0; border-bottom: 1px solid var(--linie); }
+.meldungen .meldung:last-child { border-bottom: 0; }
+.meldung > .kopf { display: grid; grid-template-columns: 44px auto minmax(0, 1fr) auto; gap: var(--a-3); align-items: baseline; font-size: var(--t-lese); }
+.meldung .datum { color: var(--ton-3); font-size: var(--t-klein); }
+.meldung .schlagzeile a { color: var(--ton-1); text-decoration: none; }
+.meldung .schlagzeile a:hover { text-decoration: underline; }
+.meldung .quelle { color: var(--ton-3); font-size: var(--t-klein); white-space: nowrap; }
+.firmenmarke { font: 500 var(--t-klein)/1.4 var(--schrift); color: var(--akzent); background: var(--akzent-weich); border: 0; border-radius: var(--radius-rund); padding: 1px 8px; cursor: pointer; white-space: nowrap; }
+.meldung .abriss { margin: var(--a-1) 0 0 calc(44px + var(--a-3)); color: var(--ton-3); font-size: var(--t-text); }
+#nachrichten-liste > .leer { padding: var(--a-5) 0 0; }
+
+/* Finanzen: aufgeklappte Zeile */
+.ausklappkopf { margin-bottom: var(--a-3); }
+/* Drei kleine Bilder in einer Reihe (wie Fassung 1): Kurs breit, Umsatz und Ergebnis schmal */
+.finanzbilder { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: var(--a-3); margin-top: var(--a-3); }
+.finanzbilder .diagramm { background: var(--karte-tief); border: var(--rand); border-radius: var(--radius-s); padding: 10px 12px 6px; min-width: 0; }
+.finanzbilder .titel { color: var(--ton-3); font-size: var(--t-mikro); text-transform: uppercase; letter-spacing: var(--sperr-etikett); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.finanzbilder svg { display: block; width: 100%; height: 88px; }
+.finanzbilder .gitter { stroke: var(--linie); stroke-width: 1; }
+.finanzbilder .linie { fill: none; stroke: var(--akzent); stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.finanzbilder .flaeche { fill: var(--akzent); opacity: .12; }
+.finanzbilder .achsentext { fill: var(--ton-3); font-size: 9.5px; font-variant-numeric: tabular-nums; }
+.finanzbilder .saeule.plus { fill: var(--akzent); } .finanzbilder .saeule.minus { fill: var(--kritisch); } .finanzbilder .saeule.abgeleitet { opacity: .55; }
+/* Durchschau: Band schmal, Herkunft als eine Zeile */
+.band-schmal { min-height: 0; }
+.herkunftzeile { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--a-2) var(--a-4); font-size: var(--t-text); color: var(--ton-2); }
+.herkunftzeile .etikett { margin-right: var(--a-1); }
+.herkunftzeile .hq b { color: var(--ton-1); font-weight: 600; }
+.leise-hinweis { margin: var(--a-3) 0 0; color: var(--ton-3); font-size: var(--t-klein); }
+.firmendetail { margin-top: var(--a-4); padding-top: var(--a-4); border-top: var(--rand); }
+.abschlusstabelle th.juengst, .abschlusstabelle td.juengst { background: var(--karte-auf); color: var(--ton-1); }
+.abschlusstabelle tr.gruppe td { height: auto; padding-top: var(--a-4); color: var(--ton-1); font-weight: 600; border-bottom: var(--rand); }
+.abschlusstabelle td { height: 34px; }
+.abschlusstabelle td.minus { color: var(--kritisch-text); }
+.abschlusstabelle .gerechnet td:first-child { font-style: italic; }
+.ausklappinhalt .rahmen { box-shadow: none; }
+.quelle-text { color: var(--ton-3); font-size: var(--t-klein); font-weight: 400; }
+
+/* Hinweisfeld: Antwort der Rechner (ja/nein) */
+.hinweisfeld { padding: var(--a-3) var(--a-4); border-radius: var(--radius-m); border: var(--rand); border-left: 3px solid var(--akzent); background: var(--karte-auf); color: var(--ton-2); font-size: var(--t-text); }
+.hinweisfeld.nein { border-left-color: var(--kritisch); }
+.hinweisfeld.ja { border-left-color: var(--gut); }
+.hinweisfeld + .karten, .hinweisfeld + .kennzahlen { margin-top: var(--a-3); }
+
+/* Charts: Platz reservieren, damit beim Laden nichts springt */
+.chart { position: relative; width: 100%; min-width: 0; }
+.chart svg { display: block; }
+.chart:empty::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-m);
+  background: linear-gradient(90deg, transparent, var(--karte-auf), transparent) 0 0 / 200% 100%; animation: laedt 1.4s linear infinite; }
+@keyframes laedt { to { background-position: -200% 0; } }
+.chart-wertentwicklung { min-height: 540px; }
+.chart-beitraege { min-height: 500px; }
+.chart-positionen { min-height: 660px; }
+.chart-anteilsband { min-height: 220px; }
+.chart-risikoprofil { min-height: 450px; }
+.chart-simulation { min-height: 420px; }
+.chart-kurs { min-height: 360px; }
+.chart-abschluss { min-height: 300px; }
+@media (max-width: 1119px) { .chart-wertentwicklung { min-height: 470px; } }
+
+/* ===================== 7. Zustände ===================== */
+.zustand { display: flex; flex-direction: column; gap: var(--a-1); padding: var(--a-5); color: var(--ton-2); }
+.zustand b { color: var(--ton-1); font-size: var(--t-lese); }
+.zustand p { margin: 0; color: var(--ton-3); font-size: var(--t-text); max-width: 80ch; }
+.zustand.fehler { border-left: 3px solid var(--kritisch); }
+
+/* ===================== 8. Diskret, Video, Responsiv ===================== */
+.verborgen { color: var(--ton-3); letter-spacing: .1em; }
+body[data-diskret="an"] .nur-absolut { display: none !important; }
+body.video :is(.fussnote, .erklaerung, .seitenfuss, .leistenfuss) { display: none; }
+
+@media (max-width: 1439px) {
+  .positionsraster, .befundspalten, .finanzbilder { grid-template-columns: minmax(0, 1fr); }
+}
+/* Seitenleiste bleibt immer offen: Symbol und Name des Bereichs (Niko, 26.11.) */
+
+/* Schmalere Leiste mit kleinerer Schrift (Niko, 26.11.) */
+#reiter button, #reiter a.navlink { height: 38px; font-size: 12px; gap: var(--a-2); }
+#reiter button i, #reiter a.navlink i { width: 38px; height: 38px; }
+#reiter button svg, #reiter a.navlink svg { width: 18px; height: 18px; }
+#reiter button[aria-selected="true"]::before { top: 9px; bottom: 9px; }
+.leistenmarke h1 { font-size: var(--t-ui); }
+.leistenmarke small { font-size: var(--t-mikro); }
+.leistenmarke .logo { width: 34px; height: 34px; }
+.leistenfuss .umschalter { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+.leistenfuss .umschalter button { padding: 6px 4px; font-size: var(--t-klein); min-width: 0; }
+@media (max-width: 1199px) {
+  .spalte { min-width: 900px; }
+  .statusfeld:nth-child(n+3) { display: none; }
+  .managementraster, .simband { grid-template-columns: minmax(0, 1fr); }
+  .simkennzeile { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Tastaturfokus zuletzt, damit er Knopf-Schatten überstimmt */
+:is(button, .knopf, a, summary, [tabindex]):focus-visible { outline: none; box-shadow: var(--fokus); }
+tr.waehlbar:focus-visible { box-shadow: inset 3px 0 0 var(--akzent); }
+
+/* Durchschau: Firmenachse zuerst 20 Zeilen */
+#durchschautabelle tr.mehr { display: none; }
+#durchschautabelle.alle tr.mehr { display: table-row; }
+#durchschautabelle.alle tr.mehr.offen + tr.detail, #durchschautabelle tr.detail { display: table-row; }
+/* Satzspiegel für Briefing und Kommentar: höchstens rund 80 Zeichen je Zeile */
+.kommentartext p, .kommentartext li { max-width: 80ch; }
+
+/* ---- Depot, Runde 26.11.: ruhiger, ein Dashboard aus einem Guss (Vorbild iC Delta) ---- */
+#depot .seitenkopf p:empty, #depot .seitenkopf p:has(> span:empty + span:empty) { display: none; }
+#depot .seitenkopf { min-height: 0; align-items: center; }
+.kartenkopf { min-height: 0; padding-bottom: var(--a-3); border-bottom: 1px solid var(--linie); margin-bottom: var(--a-4); }
+.kartenkopf .etikett { color: var(--ton-3); font-size: var(--t-mikro); letter-spacing: var(--sperr-etikett); text-transform: uppercase; }
+.kz-zeile { display: flex; flex-wrap: wrap; gap: var(--a-1) var(--a-5); color: var(--ton-3); font-size: var(--t-klein); }
+.kz-wert b { color: var(--ton-1); font-weight: 600; font-size: var(--t-ui); font-variant-numeric: tabular-nums; margin-right: 2px; }
+.kz-wert.unsicher b { color: var(--ton-2); }
+.kartenfuss { margin: var(--a-3) 0 0; padding-top: var(--a-3); border-top: 1px solid var(--linie); color: var(--ton-3); font-size: var(--t-klein); }
+.kartenfuss:empty { display: none; }
+#depot .positionsraster { align-items: stretch; }
+#depot .positionsraster > .rahmen { position: relative; }
+#depot .positionsraster > .rahmen > table { position: absolute; inset: 0 auto auto 0; width: 100%; }
+#depot .positionsraster > .rahmen { overflow-y: auto; }
+.seitenfuss { margin-top: var(--a-7); padding-top: var(--a-4); border-top: 1px solid var(--linie); }
+.seitenfuss > summary { cursor: pointer; list-style: none; color: var(--ton-3); font-size: var(--t-klein); display: inline-flex; align-items: center; gap: var(--a-2); }
+.seitenfuss > summary::-webkit-details-marker { display: none; }
+.seitenfuss > summary::before { content: ""; width: 6px; height: 6px; border: solid var(--ton-3); border-width: 0 1.5px 1.5px 0; rotate: -45deg; transition: rotate var(--dauer) var(--kurve); }
+.seitenfuss[open] > summary::before { rotate: 45deg; }
+.seitenfuss > summary:hover { color: var(--ton-2); }
+#depot .klappinhalt > .chart-beitraege { margin-top: 0; }
+@media (max-width: 1100px) { #depot .positionsraster > .rahmen > table { position: static; } }
+
+
+/* --- Lage: das Morning Briefing als Leseseite --------------------------------
+   Links ein Blatt, rechts das Verzeichnis. Im Blatt gibt es genau zwei
+   Schriftgroessen: eine fuer Ueberschriften, eine fuer den Text. Die kleine
+   Zeile ueber jedem Teil ist Herkunft, keine Ueberschrift. */
+#lage { --blatt-text: 15px; --blatt-kopf: 19px; }
+#lage .seitenkopf { align-items: flex-end; }
+#lage .seitenkopf p { font-size: var(--t-lese); color: var(--ton-2); }
+#lage .briefing-aktionen { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: var(--a-2) var(--a-3); color: var(--ton-3); font-size: var(--t-klein); }
+#lage .briefing-aktionen .stand:empty { display: none; }
+
+#lage .lesebereich { display: grid; grid-template-columns: minmax(0, 960px) 248px; justify-content: space-between; gap: var(--a-8); align-items: start; }
+#lage .blatt { background: var(--karten-grund); border: var(--rand); border-radius: var(--radius); box-shadow: var(--schatten); padding: var(--a-7) var(--a-8) var(--a-8); min-width: 0; }
+#lage .blatt-teil + .blatt-teil { margin-top: var(--a-8); padding-top: var(--a-6); border-top: 1px solid var(--linie-stark); }
+#lage .blatt-kicker { display: flex; flex-wrap: wrap; gap: 0 var(--a-2); margin: 0 0 var(--a-1); color: var(--ton-3); font-size: var(--t-klein); letter-spacing: var(--sperr-etikett); text-transform: uppercase; }
+#lage .blatt-kicker span:first-child { color: var(--akzent); font-weight: 600; }
+#lage .blatt-kicker span + span::before { content: "·"; margin-right: var(--a-2); color: var(--ton-3); }
+#lage .blatt-kicker span:empty { display: none; }
+
+#lage .blatttext { display: block; }
+#lage .blatttext .kabschnitt { scroll-margin-top: calc(var(--kopf-h) + var(--a-5)); }
+#lage .blatttext h4, #lage .meldungsklappe summary h3 { margin: var(--a-7) 0 var(--a-3); font-size: var(--blatt-kopf); line-height: 1.3; font-weight: 650; letter-spacing: -.01em; text-transform: none; color: var(--ton-1); }
+#lage .blatt-kicker + div .blatttext .kabschnitt:first-child h4 { margin-top: var(--a-4); }
+#lage .blatttext p, #lage .blatttext li,
+#lage .blatttext .kabschnitt:first-child p:first-of-type { margin: 0 0 var(--a-4); max-width: none; font-size: var(--blatt-text); line-height: 1.75; font-weight: 400; color: var(--ton-2); }
+#lage .blatttext p { scroll-margin-top: calc(var(--kopf-h) + var(--a-5)); }
+#lage .blatttext ul { margin: 0 0 var(--a-4); padding-left: var(--a-5); }
+#lage .blatttext li { margin-bottom: var(--a-2); }
+#lage .blatttext b { color: var(--ton-1); font-weight: 600; }
+#lage .blatttext a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--akzent) 45%, transparent); text-underline-offset: 3px; }
+#lage .blatttext a:hover { color: var(--ton-1); text-decoration-color: var(--akzent); }
+#lage .blatt .hinweisfeld { margin-top: var(--a-4); }
+#lage .blatt .zustand { padding: var(--a-4) 0; }
+#lage .blatt .leer { font-size: var(--blatt-text); color: var(--ton-3); }
+
+#lage .meldungsklappe > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--a-1) var(--a-4); }
+#lage .meldungsklappe > summary::-webkit-details-marker { display: none; }
+#lage .meldungsklappe > summary h3 { margin: var(--a-2) 0; display: inline-flex; align-items: center; gap: var(--a-3); }
+#lage .meldungsklappe > summary h3::before { content: ""; width: 8px; height: 8px; border: solid var(--ton-3); border-width: 0 1.7px 1.7px 0; rotate: -45deg; transition: rotate var(--dauer) var(--kurve); }
+#lage .meldungsklappe[open] > summary h3::before { rotate: 45deg; border-color: var(--akzent); }
+#lage .meldungsklappe > summary .stand { color: var(--ton-3); font-size: var(--t-klein); }
+#lage .meldungsleiste { display: flex; flex-wrap: wrap; gap: var(--a-3); margin: var(--a-3) 0; }
+#lage .meldungsklappe .chipliste { margin-bottom: var(--a-3); }
+
+/* Der Rand: Verzeichnis und Grundlage, beim Lesen mitlaufend. */
+#lage .blatt-rand { position: sticky; top: calc(var(--kopf-h) + var(--a-5)); display: flex; flex-direction: column; gap: var(--a-5); max-height: calc(100vh - var(--kopf-h) - var(--a-7)); overflow-y: auto; }
+#lage .randkopf { padding: 0 0 var(--a-2) var(--a-3); color: var(--ton-3); font-size: var(--t-mikro); letter-spacing: var(--sperr-etikett); text-transform: uppercase; font-weight: 500; }
+#lage .randgruppe + .randgruppe { margin-top: var(--a-3); }
+#briefing-inhalt button { display: block; width: 100%; text-align: left; font: 500 var(--t-ui)/1.35 var(--schrift); color: var(--ton-2); background: none; border: 0; border-left: 2px solid var(--linie-stark); padding: 3px var(--a-3); cursor: pointer; }
+#briefing-inhalt button:hover { color: var(--ton-1); }
+#briefing-inhalt button.randfirma { padding-left: calc(var(--a-3) + var(--a-4)); font-weight: 400; color: var(--ton-3); }
+#briefing-inhalt button.randteil { color: var(--ton-2); }
+#briefing-inhalt button[aria-current="true"] { color: var(--ton-1); border-left-color: var(--akzent); background: linear-gradient(90deg, var(--akzent-weich), transparent); }
+#briefing-masse { margin: 0; }
+#briefing-masse:empty { display: none; }
+#briefing-masse .randzeile { display: flex; justify-content: space-between; gap: var(--a-3); padding: 4px var(--a-3); border-top: 1px solid var(--linie); font-size: var(--t-ui); }
+#briefing-masse dt { color: var(--ton-3); }
+#briefing-masse dd { margin: 0; color: var(--ton-1); font-variant-numeric: tabular-nums; }
+#briefing-masse .randzeile[title] { cursor: help; }
+body.ki-offen #lage .lesebereich { grid-template-columns: minmax(0, 1fr); }
+body.ki-offen #lage .blatt-rand { display: none; }
+
+@media (max-width: 1180px) {
+  #lage .lesebereich { grid-template-columns: minmax(0, 1fr); }
+  #lage .blatt-rand { display: none; }
+  #lage .blatt { padding: var(--a-6); }
+}

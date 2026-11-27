@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Depot · Portfolio Agent</title>
+<!-- Portfolio Agent 2.0 (Sarge UI, D-Rams 23.11.2026). Gliederung laut Entwurf v1, von Niko abgenommen.
+     Tokens und Komponenten: /static/app/, Skript: /static/app/app.js, Charts: /static/charts/ (J-Timmer), D3 7.9.0 (ISC). -->
+<script>
+  // Vor dem ersten Zeichnen: gemerkte Darstellung setzen, damit nichts aufblitzt.
+  try { const t = localStorage.getItem("thema"); if (t === "hell" || t === "dunkel") document.documentElement.dataset.thema = t; } catch (f) {}
+</script>
+<link rel="stylesheet" href="/static/app/tokens.css">
+<link rel="stylesheet" href="/static/app/app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-depot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18.5l4.5-5 3.5 3 7.5-9"/><path d="M15 7.5h4.5V12"/></symbol>
+  <symbol id="i-durchschau" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z"/><path d="M15 3.9A8.5 8.5 0 0 1 20.1 9H15z"/></symbol>
+  <symbol id="i-risiko" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l8 3v5.5c0 4.4-3.3 7.6-8 8.5-4.7-.9-8-4.1-8-8.5V6.5z"/><path d="M12 8.5v4M12 15.5v.01"/></symbol>
+  <symbol id="i-lage" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h11v15H6a1 1 0 0 1-1-1z"/><path d="M16 8.5h3v9.5a1.5 1.5 0 0 1-3 0M8 8.5h5M8 12h5M8 15.5h3"/></symbol>
+  <symbol id="i-steuer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h11v17l-2.75-1.6-2.75 1.6-2.75-1.6-2.75 1.6z"/><path d="M9.5 8h5M9.5 11.5h5M9.5 15h3"/></symbol>
+  <symbol id="i-einsch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l5-5"/></symbol>
+  <symbol id="i-betrieb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.5M12 18v2.5M3.5 12H6M18 12h2.5M6 6l1.8 1.8M16.2 16.2L18 18M6 18l1.8-1.8M16.2 7.8L18 6"/></symbol>
+  <symbol id="i-abruf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4.5V9h-4.5"/></symbol>
+  <symbol id="i-funke" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l1.9 6.1 6.1 1.9-6.1 1.9L12 18.5l-1.9-6.1L4 10.5l6.1-1.9z"/></symbol>
+  <symbol id="i-einrichtung" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<aside class="seitenleiste" aria-label="Bereiche">
+  <div class="leistenmarke">
+    <span class="logo" aria-hidden="true"><svg><use href="#i-depot"/></svg></span>
+    <span><h1>Portfolio Agent</h1><small>Ein Depot, lokal</small></span>
+  </div>
+  <nav id="reiter" aria-label="Bereiche">
+    <button data-ziel="depot" aria-selected="true"><i><svg aria-hidden="true"><use href="#i-depot"/></svg></i><span>Depot</span></button>
+    <button data-ziel="durchschau" aria-selected="false"><i><svg aria-hidden="true"><use href="#i-durchschau"/></svg></i><span>Allokation &amp; KPIs</span></button>
+    <button data-ziel="risiko" aria-selected="false"><i><svg aria-hidden="true"><use href="#i-risiko"/></svg></i><span>Risiko</span></button>
+    <button data-ziel="lage" aria-selected="false"><i><svg aria-hidden="true"><use href="#i-lage"/></svg></i><span>Lage</span></button>
+    <button data-ziel="steuer" aria-selected="false"><i><svg aria-hidden="true"><use href="#i-steuer"/></svg></i><span>Steuer</span></button>
+    <button data-ziel="einschaetzungen" aria-selected="false"><i><svg aria-hidden="true"><use href="#i-einsch"/></svg></i><span>Einschätzungen</span></button>
+    <div class="navtrenner" role="presentation"></div>
+    <button data-ziel="betrieb" aria-selected="false"><i><svg aria-hidden="true"><use href="#i-betrieb"/></svg></i><span>Betrieb</span></button>
+    <a class="navlink" href="/einrichtung"><i><svg aria-hidden="true"><use href="#i-einrichtung"/></svg></i><span>Einrichtung</span></a>
+  </nav>
+  <div class="leistenfuss">
+    <span class="etikett">Darstellung</span>
+    <div class="umschalter" id="themawahl" role="group" aria-label="Darstellung">
+      <button data-thema="system" aria-pressed="true">System</button>
+      <button data-thema="hell" aria-pressed="false">Hell</button>
+      <button data-thema="dunkel" aria-pressed="false">Dunkel</button>
+    </div>
+  </div>
+</aside>
+
+<div class="spalte">
+  <header class="kopfleiste">
+    <div class="statusfelder" id="stand" aria-live="polite"><div class="statusfeld"><span class="etikett">Stand</span><b>wird geladen …</b></div></div>
+    <div class="kopfrechts">
+      <label class="schalter" title="Blendet Beträge und Stückzahlen aus. Kurse und Quoten bleiben.">
+        <input type="checkbox" id="diskret"><span class="gleis"></span><span>Beträge verbergen</span>
+      </label>
+      <button class="knopf" id="abruf-knopf"
+              title="Holt Positionen, Buchungen, Kurse, Dokumente, Nachrichten und Abschlüsse – derselbe Lauf wie nachts um 22:30.">Daten abrufen</button>
+    </div>
+  </header>
+
+<main>
+
+<!-- ============================== DEPOT ============================== -->
+<section id="depot" class="seite">
+  <div class="seitenkopf">
+    <div class="aussage"><h2 id="kopf-depot">Dein Depot</h2>
+      <p><span id="kopf-depot-neben"></span><span id="import-stand"></span></p></div>
+    <div class="hauptzahl"><span class="etikett">Depotwert</span><b id="zahl-depot">–</b></div>
+  </div>
+  <div class="kennzahlen"><div class="teil" id="held"></div><div class="teil" id="kz-rendite"></div><div class="teil" id="kennzahlenleiste"></div></div>
+
+  <div class="abschnitt">
+    <div class="rubrik"><div class="kopftext"><h2>Erträge im Jahr</h2></div><span class="rechts"><span class="stand" id="depot-ertraege-jahr"></span></span></div>
+    <div class="rahmen rollbar kompakt"><table id="depot-ertragstabelle"></table></div>
+  </div>
+
+  <div class="abschnitt">
+    <div class="rubrik"><div class="kopftext"><h2>Wertentwicklung</h2></div>
+      <span class="rechts"><span class="stand" id="verlauf-zeitraum"></span></span></div>
+    <div class="karte">
+      <div class="chart chart-wertentwicklung" id="verlauf"></div>
+      <p class="kartenfuss" id="verlauf-hinweis"></p>
+    </div>
+    <details id="beitragsblock" class="klappe">
+      <summary><span class="klapptitel">Woran lag das Ergebnis?</span><span class="klappneben" id="beitrag-kurz" hidden></span></summary>
+      <div class="klappinhalt">
+        <div class="chart chart-beitraege" id="beitraege"></div>
+        <p class="fussnote" id="beitraege-hinweis"></p>
+      </div>
+    </details>
+  </div>
+
+  <div class="abschnitt">
+    <div class="rubrik"><div class="kopftext"><h2>Positionen</h2></div>
+      <span class="rechts"><span class="stand" id="positionen-stand"></span></span></div>
+    <div class="positionsraster">
+      <div class="karte"><div class="chart chart-positionen" id="positionsbilder"></div></div>
+      <div class="rahmen rollbar"><table id="positionstabelle"></table></div>
+    </div>
+  </div>
+  <details class="seitenfuss"><summary>Quellen und Hinweise</summary><p class="fussnote" id="depot-fuss"></p></details>
+</section>
+
+<!-- ============================== DURCHSCHAU ============================== -->
+<section id="durchschau" class="seite" hidden>
+  <div class="seitenkopf">
+    <div class="aussage"><h2 id="kopf-durchschau">Allokation &amp; KPIs</h2><p id="kopf-durchschau-neben"></p></div>
+    <div class="hauptzahl"><span class="etikett">Größte Firma</span><b id="zahl-durchschau">–</b><em id="zahl-durchschau-neben"></em></div>
+  </div>
+  <div class="abschnitt">
+    <div class="rubrik"><div class="kopftext"><h2>Effektive Zusammensetzung</h2></div>
+      <span class="rechts">
+        <div class="umschalter" id="achsen" role="group" aria-label="Achse">
+          <button data-achse="firma" aria-pressed="true">Firma</button>
+          <button data-achse="sektor" aria-pressed="false">Sektor</button>
+          <button data-achse="land" aria-pressed="false">Land</button>
+        </div></span></div>
+    <div id="achsenbild"></div>
+    <p class="fussnote" id="achse-hinweis" style="margin:0 0 var(--a-3)"></p>
+    <div class="rahmen rollbar"><table id="durchschautabelle"></table></div>
+    <div id="achsenrest"></div>
+    <div id="herkunft" class="herkunftblock"></div>
+    <p class="fussnote" id="durchschau-hinweis"></p>
+  </div>
+</section>
+
+<!-- ============================== RISIKO ============================== -->
+<section id="risiko" class="seite" hidden>
+  <div class="seitenkopf">
+    <div class="aussage"><h2 id="kopf-risiko">Risiko</h2><p id="kopf-risiko-neben">Fünf Felder, gleich gewichtet zu einer Note · Konvention, keine Messung</p></div>
+    <div class="hauptzahl"><span class="etikett">Risikoprofil</span><b id="zahl-risiko">–</b><em id="zahl-risiko-neben"></em></div>
+  </div>
+  <div class="abschnitt">
+    <div class="rubrik"><div class="kopftext"><h2>Risikoprofil</h2></div>
+      <span class="rechts"><span class="stand" id="profil-stand"></span></span></div>
+    <div class="karte"><div class="chart chart-risikoprofil" id="risikoprofil"></div></div>
+    <p class="fussnote" id="profil-hinweis"></p>
+  </div>
+
+  <div class="abschnitt">
+    <div class="rubrik"><div class="kopftext"><h2>Was auffällt</h2></div>
+      <span class="rechts"><span class="stand" id="hinweis-bilanz"></span></span></div>
+    <div class="karte auffaellig">
+      <div class="hinweisliste" id="hinweisliste"></div>
+      <div id="befundliste" class="befundzeilen"></div>
+    </div>
+    <details class="klappe" style="margin-top:var(--a-3)">
+      <summary><span class="klapptitel">Alle geprüften Regeln</span><span class="klappneben" id="regel-bilanz"></span></summary>
+      <div class="klappinhalt"><div class="rahmen rollbar" style="margin-top:var(--a-3)"><table id="regeltabelle"></table></div>
+        <p class="fussnote" id="befund-bilanz"></p></div>
+    </details>
+  </div>
+
+  <div class="abschnitt">
+    <div class="rubrik"><div class="kopftext"><h2>Was wäre, wenn <span class="marke schlicht">rechnet nichts fest</span></h2></div></div>
+    <div class="karte">
+      <div class="simform">
+        <div class="simfeld breit"><label for="sim-name">Name</label>
+          <input id="sim-name" list="sim-namen" autocomplete="off" placeholder="z. B. Rocket Lab oder Global Water"><datalist id="sim-namen"></datalist></div>
+        <div class="simfeld"><label for="sim-betrag">Betrag</label><input id="sim-betrag" type="number" min="1" step="100" placeholder="EUR"></div>
+        <div class="simfeld schmal"><label for="sim-art">Art</label>
+          <select id="sim-art"><option value="">aus dem Namen</option><option value="aktie">Aktie</option><option value="fonds">Fonds / ETF</option></select></div>
+        <div class="simfeld schmal"><label for="sim-sektor">Sektor</label><input id="sim-sektor" placeholder="optional"></div>
+        <div class="simfeld schmal"><label for="sim-land">Land</label><input id="sim-land" placeholder="optional"></div>
+        <button class="knopf haupt" id="sim-rechnen">Rechnen</button>
+        <span id="sim-meldung" aria-live="polite"></span>
+      </div>
+      <div class="formergebnis" id="simulationsergebnis"></div>
+    </div>
+  </div>
+
+  <details class="klappe" id="klappe-management" style="margin-top:var(--a-8)">
+    <summary><span class="klapptitel">Die Zahlen dahinter</span>
+      <span class="klappneben">Struktur, Schwankung, Themen, Szenarien, Korrelationen · <span id="management-stand"></span></span></summary>
+    <div class="klappinhalt">
+      <div class="kennzahlen" id="analyse-kennzahlen"></div>
+      <div class="kennzahlen" id="management-kennzahlen"></div>
+      <div class="managementraster">
+        <div><h3 class="ausklapptitel">Themen</h3><div class="rahmen rollbar"><table id="thementabelle"></table></div></div>
+        <div><h3 class="ausklapptitel">Was ein Absturz kostet</h3><div class="rahmen rollbar"><table id="szenariotabelle"></table></div></div>
+      </div>
+      <h3 class="ausklapptitel">Einzelwerte im Risiko</h3>
+      <div class="rahmen rollbar"><table id="risikotabelle"></table></div>
+      <div class="managementraster">
+        <div><h3 class="ausklapptitel">Engste Paare</h3><div class="rahmen rollbar"><table id="korrelationstabelle"></table></div></div>
+        <div><h3 class="ausklapptitel">Lockerste Paare</h3><div class="rahmen rollbar"><table id="korrelationstabelle2"></table></div></div>
+      </div>
+      <p class="fussnote" id="management-hinweis"></p>
+    </div>
+  </details>
+
+  <details class="klappe">
+    <summary><span class="klapptitel">Zielallokation pflegen</span><span class="klappneben">Die eine Eingabe, die kein Modell treffen darf</span></summary>
+    <div class="klappinhalt">
+      <p class="erklaerung">Sollquoten je Gruppe, von Hand gepflegt und nirgends hergeleitet. Ab fünf Punkten Abweichung erscheint sie oben unter „Was auffällt“.</p>
+      <div class="reihe" style="margin-bottom:var(--a-3)">
+        <select id="ziel-achse" aria-label="Achse">
+          <option value="sektor">Sektor</option><option value="land">Land</option><option value="waehrung">Währung</option><option value="firma">Firma</option>
+        </select>
+        <span id="ziel-summe" class="zahl"></span>
+        <span style="flex:1"></span>
+        <button class="knopf" id="ziel-zeile"><svg aria-hidden="true"><use href="#i-plus"/></svg>Zeile hinzufügen</button>
+        <button class="knopf haupt" id="ziel-speichern">Speichern</button>
+      </div>
+      <div class="rahmen rollbar"><table id="zieltabelle"></table></div>
+      <div id="ziel-meldung" style="margin-top:var(--a-3)"></div>
+    </div>
+  </details>
+</section>
+
+<!-- ============================== LAGE ============================== -->
+<!-- Eine Lesesseite: links das Briefing als ein Text, rechts das Inhaltsverzeichnis.
+     Ueberschriften und Fliesstext haben je genau eine Groesse. -->
+<section id="lage" class="seite" hidden>
+  <div class="seitenkopf">
+    <div class="aussage"><h2 id="kopf-lage">Morning Briefing</h2><p id="kopf-lage-neben"></p></div>
+    <div class="briefing-aktionen">
+      <span class="stand" id="briefing-meldung" aria-live="polite"></span><span class="stand" id="kommentar-meldung" aria-live="polite"></span><span class="stand" id="nachrichten-meldung" aria-live="polite"></span>
+      <button class="knopf" id="nachrichten-abruf" title="Holt neue Meldungen zu den Positionen"><svg aria-hidden="true"><use href="#i-abruf"/></svg>Nachrichten aktualisieren</button>
+      <select id="briefing-tage" title="Wie weit das Briefing zurückgreift" aria-label="Zeitraum des Briefings">
+        <option value="1">1 Tag</option><option value="2">2 Tage</option><option value="3">3 Tage</option><option value="7">7 Tage</option>
+      </select>
+      <button class="knopf ki" id="briefing-erstellen"><svg aria-hidden="true"><use href="#i-funke"/></svg>Briefing neu schreiben</button>
+      <button class="knopf ki" id="kommentar-erstellen"><svg aria-hidden="true"><use href="#i-funke"/></svg>Kommentar neu</button>
+    </div>
+  </div>
+  <div class="lesebereich">
+    <article class="blatt">
+      <div class="blatt-teil">
+        <p class="blatt-kicker"><span>Briefing</span><span id="briefing-stand"></span></p>
+        <div id="briefing"></div>
+      </div>
+      <div class="blatt-teil" id="kommentarteil">
+        <p class="blatt-kicker"><span>Managerkommentar</span><span>Einschätzung, kein Rat</span><span id="kommentar-stand"></span></p>
+        <div id="kommentar"></div>
+      </div>
+      <details class="blatt-teil meldungsklappe" id="nachrichtenblock">
+        <summary><h3>Alle Meldungen</h3><span class="stand" id="nachrichten-stand"></span></summary>
+        <div class="reihe meldungsleiste">
+          <div class="umschalter" id="zeitraum" role="group" aria-label="Zeitraum">
+            <button data-tage="7" aria-pressed="false">7 Tage</button><button data-tage="14" aria-pressed="true">14 Tage</button><button data-tage="30" aria-pressed="false">30 Tage</button>
+          </div>
+        </div>
+        <div class="chipliste" id="nachrichten-firmen"></div>
+        <div id="nachrichten-liste"></div>
+      </details>
+    </article>
+    <aside class="blatt-rand" aria-label="Inhalt des Briefings">
+      <nav id="briefing-inhalt"></nav>
+      <dl id="briefing-masse"></dl>
+    </aside>
+  </div>
+  <details class="seitenfuss"><summary>Quellen und Hinweise</summary>
+    <p class="fussnote" id="briefing-hinweis"></p><p class="fussnote" id="kommentar-hinweis"></p><p class="fussnote" id="nachrichten-hinweis"></p></details>
+</section>
+
+<!-- ============================== STEUER ============================== -->
+<section id="steuer" class="seite" hidden>
+  <div class="seitenkopf">
+    <div class="aussage"><h2 id="kopf-steuer">Steuer</h2><p id="kopf-steuer-neben"></p></div>
+    <div class="hauptzahl"><span class="etikett">Pauschbetrag offen</span><b id="zahl-steuer">–</b><em id="zahl-steuer-neben"></em></div>
+  </div>
+  <div class="karten" id="steuerkarten"></div>
+  <div class="abschnitt">
+    <div class="rubrik"><div class="kopftext"><h2>Was ein Teilverkauf kostet <span class="marke schlicht">rechnet nur, verkauft nichts</span></h2>
+      <p class="erklaerung">Nach FIFO: Es zählt, welche Tranche zuerst erworben wurde, nicht der Durchschnittskurs.</p></div></div>
+    <div class="karte">
+      <div class="formzeile">
+        <label class="feld"><span>Papier</span><select id="tv-isin"></select></label>
+        <label class="feld"><span>Stück</span><input class="zahlfeld" id="tv-stueck" type="number" step="any" min="0" placeholder="Stück"></label>
+        <button class="knopf haupt" id="tv-rechnen">Rechnen</button>
+      </div>
+      <div class="formergebnis" id="tv-ergebnis"></div>
+    </div>
+  </div>
+  <div class="abschnitt">
+    <div class="rubrik"><div class="kopftext"><h2>Erträge im Jahr</h2></div><span class="rechts"><span class="stand" id="ertraege-jahr"></span></span></div>
+    <div class="rahmen rollbar"><table id="ertragstabelle"></table></div>
+  </div>
+</section>
+
+<!-- ============================== EINSCHÄTZUNGEN ============================== -->
+<section id="einschaetzungen" class="seite" hidden>
+  <div class="seitenkopf">
+    <div class="aussage"><h2 id="kopf-einschaetzungen">Einschätzungen</h2>
+      <p>Jede Einschätzung wird mit Kursstand, Begründung und Prüfdatum weggeschrieben und nach Ablauf ausgewertet. Angenommen wird nur, was falsch werden kann: ein Bezug, eine Richtung, ein Datum. Eingetragen wird über Claude Code.</p></div>
+    <div class="hauptzahl"><span class="etikett">Trefferquote</span><b id="zahl-einschaetzungen">–</b><em id="zahl-einschaetzungen-neben"></em></div>
+  </div>
+  <div class="karten" id="bilanz"></div>
+  <div class="abschnitt">
+    <div class="rubrik"><div class="kopftext"><h2>Aussage auf Prüfbarkeit testen <span class="marke schlicht">prüft nur, speichert nichts</span></h2></div></div>
+    <div class="karte">
+      <div class="formzeile">
+        <label class="feld breit"><span>Aussage</span><input id="pruef-text" placeholder="z. B. US67066G1040 liegt am 31.12.2026 unter 120 EUR"></label>
+        <button class="knopf haupt" id="pruef-knopf">Prüfen</button>
+      </div>
+      <div class="formergebnis" id="pruef-ergebnis"></div>
+    </div>
+  </div>
+  <div class="abschnitt">
+    <div class="rubrik"><div class="kopftext"><h2>Logbuch</h2></div></div>
+    <div class="rahmen rollbar"><table id="prognosetabelle"></table></div>
+  </div>
+  <div class="abschnitt">
+    <div class="rubrik"><div class="kopftext"><h2>Abgelehnte Aussagen</h2>
+      <p class="erklaerung">Sie werden mitgeschrieben. Wer nur die angenommenen zählt, führt eine geschönte Statistik.</p></div></div>
+    <div class="rahmen rollbar"><table id="abgelehnttabelle"></table></div>
+  </div>
+</section>
+
+<!-- ============================== BETRIEB ============================== -->
+<section id="betrieb" class="seite" hidden>
+  <div class="seitenkopf">
+    <div class="aussage"><h2 id="kopf-betrieb">Betrieb</h2><p>Schalter stehen in einer Datei außerhalb des Projekts, nicht auf der Seite. Geheimes zeigt die Seite nie im Wortlaut.</p></div>
+    <div class="hauptzahl"><span class="etikett">Letzter Abruf</span><b id="zahl-betrieb">–</b><em id="zahl-betrieb-neben"></em></div>
+  </div>
+  <div class="abschnitt">
+    <div class="rubrik"><div class="kopftext"><h2>Was eingerichtet ist</h2>
+      <p class="erklaerung">Dort können die Schalter nicht versehentlich eingecheckt werden, und ein Dashboard ohne Anmeldung stellt nichts um, was Geld kostet oder Daten verschickt. Hier steht nur, wie sie stehen und wie die Zeile heißt, die sie umstellt.</p></div>
+      <span class="rechts"><code id="env-datei"></code></span></div>
+    <div class="rahmen rollbar"><table id="einstellungstabelle"></table></div>
+  </div>
+  <div class="abschnitt">
+    <div class="rubrik"><div class="kopftext"><h2>Stammdaten der Unternehmen</h2>
+      <p class="erklaerung">Firmen, die nur über einen Fonds im Depot liegen, haben keine ISIN. Ohne ISIN gibt es keine Marktkapitalisierung und damit keine Größenklasse. Die Namenssuche des Brokers schließt die Lücke, wo sie sich <em>belegen</em> lässt. Was hier steht, ließ sich nicht belegen und bleibt leer – eine erfundene Zuordnung wäre schlimmer als eine leere Zelle.</p></div></div>
+    <div id="stammdatenlage"></div>
+    <div class="rahmen rollbar" style="margin-top:var(--a-4)"><table id="stammdatentabelle"></table></div>
+  </div>
+  <div class="abschnitt">
+    <div class="rubrik"><div class="kopftext"><h2>Abrufprotokoll</h2>
+      <p class="erklaerung">Ohne Protokoll ist ein Dienst, der nachts läuft, nicht zu beurteilen: Man sieht nur, dass Zahlen alt sind, nicht warum.</p></div></div>
+    <div class="rahmen rollbar"><table id="protokolltabelle"></table></div>
+  </div>
+  <div class="abschnitt">
+    <div class="rubrik"><div class="kopftext"><h2>Dokumente</h2>
+      <p class="erklaerung">Abrechnungen, Basisinformationsblätter, Berichte. Die Adressen sind befristet und werden bei jedem Abruf erneuert. „Gelesen“ heißt, dass der Text in der Datenbank liegt und das Modell ihn lesen kann.</p></div></div>
+    <div class="rahmen rollbar"><table id="dokumententabelle"></table></div>
+  </div>
+</section>
+
+<p class="fussnote seitenfuss">Portfolio Agent · läuft lokal · Analyse, keine Anlageberatung</p>
+</main>
+</div>
+
+<script src="/static/vendor/d3.v7.9.0.min.js"></script>
+<script src="/static/charts/wertentwicklung.js"></script>
+<script src="/static/charts/beitraege.js"></script>
+<script src="/static/charts/positionen.js"></script>
+<script src="/static/charts/anteilsband.js"></script>
+<script src="/static/charts/herkunft.js"></script>
+<script src="/static/charts/risikoprofil.js"></script>
+<script src="/static/charts/simulation.js"></script>
+<script src="/static/charts/kurs.js"></script>
+<script src="/static/charts/abschluss.js"></script>
+<script src="/static/app/app.js"></script>
+<script src="/static/app/chat.js"></script>
+</body>
+</html>

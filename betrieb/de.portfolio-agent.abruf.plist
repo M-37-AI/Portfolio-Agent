@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Taeglicher Abruf.
+
+  Liegt als LaunchDaemon in /Library/LaunchDaemons, nicht als LaunchAgent in
+  ~/Library/LaunchAgents: ein Agent startet erst nach der Anmeldung. Was erst
+  nach der Anmeldung startet, steht nach einem Systemupdate still - und
+  niemand meldet sich am Mac mini an, um das zu bemerken.
+
+  UserName steht trotzdem auf dem Benutzer, weil die Datenbank und die
+  Sitzungsdatei ihm gehoeren. Root braucht hier niemand.
+
+  RunAtLoad faengt den Fall, dass der Rechner zur eingestellten Zeit aus war.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>de.portfolio-agent.abruf</string>
+
+    <key>UserName</key>
+    <string>__BENUTZER__</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>__PROJEKT__/betrieb/abruf-lauf.sh</string>
+    </array>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PORTFOLIO_AGENT_PROJEKT</key>
+        <string>__PROJEKT__</string>
+        <key>PORTFOLIO_AGENT_UMGEBUNG</key>
+        <string>betrieb</string>
+        <key>PORTFOLIO_AGENT_ENV_DATEI</key>
+        <string>__HEIM__/.config/portfolio-agent/.env</string>
+        <key>HOME</key>
+        <string>__HEIM__</string>
+        <key>PATH</key>
+        <string>__PFAD__</string>
+    </dict>
+
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key><integer>22</integer>
+        <key>Minute</key><integer>30</integer>
+    </dict>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>StandardOutPath</key>
+    <string>__HEIM__/Library/Logs/portfolio-agent-abruf.log</string>
+    <key>StandardErrorPath</key>
+    <string>__HEIM__/Library/Logs/portfolio-agent-abruf.log</string>
+
+    <key>ProcessType</key>
+    <string>Background</string>
+</dict>
+</plist>

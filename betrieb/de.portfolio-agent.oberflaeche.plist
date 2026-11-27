@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Das Dashboard, dauerhaft erreichbar unter http://127.0.0.1:8811/
+
+  Der einzige Dienst hier, der laeuft statt zu einer Zeit zu starten - deshalb
+  KeepAlive. ThrottleInterval verhindert, dass ein Startfehler zu einer
+  Endlosschleife wird.
+
+  Gebunden nur an 127.0.0.1: die Oberflaeche kennt keine Anmeldung. Wer die
+  Adresse erreicht, sieht das Depot.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>de.portfolio-agent.oberflaeche</string>
+
+    <key>UserName</key>
+    <string>__BENUTZER__</string>
+
+    <key>WorkingDirectory</key>
+    <string>__PROJEKT__</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>__PFAD_UV__</string>
+        <string>run</string>
+        <string>skripte/oberflaeche.py</string>
+    </array>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PORTFOLIO_AGENT_UMGEBUNG</key>
+        <string>betrieb</string>
+        <key>PORTFOLIO_AGENT_ENV_DATEI</key>
+        <string>__HEIM__/.config/portfolio-agent/.env</string>
+        <key>HOME</key>
+        <string>__HEIM__</string>
+        <key>PATH</key>
+        <string>__PFAD__</string>
+    </dict>
+
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ThrottleInterval</key>
+    <integer>30</integer>
+
+    <key>StandardOutPath</key>
+    <string>__HEIM__/Library/Logs/portfolio-agent-oberflaeche.log</string>
+    <key>StandardErrorPath</key>
+    <string>__HEIM__/Library/Logs/portfolio-agent-oberflaeche.log</string>
+
+    <key>ProcessType</key>
+    <string>Background</string>
+</dict>
+</plist>

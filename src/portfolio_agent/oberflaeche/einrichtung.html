@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio Agent · Einrichtung</title>
+<script>try { const t = localStorage.getItem("thema"); if (t === "hell" || t === "dunkel") document.documentElement.dataset.thema = t; } catch (e) {}</script>
+<link rel="stylesheet" href="/static/app/tokens.css">
+<link rel="stylesheet" href="/static/einrichtung/einrichtung.css">
+</head>
+<body>
+<!-- Einrichtung nach dem Vorbild von iC Delta: Schritte links, ein Schritt rechts.
+     Schreibt dieselbe .env wie die Handarbeit; Geheimes geht nur hinein, nie heraus. -->
+<div class="gestell">
+  <aside>
+    <div class="marke">
+      <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18.5l4.5-5 3.5 3 7.5-9"/><path d="M15 7.5h4.5V12"/></svg></i>
+      <div>Portfolio Agent<small>Einrichtung</small></div>
+    </div>
+    <ol class="schritte" id="schritte"></ol>
+    <a class="zurueck" href="/">← zum Dashboard</a>
+  </aside>
+  <main><div class="karte" id="inhalt"><p class="laden">Lade …</p></div></main>
+</div>
+<script src="/static/einrichtung/einrichtung.js"></script>
+</body>
+</html>
